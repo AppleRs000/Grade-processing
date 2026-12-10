@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>所見づくり（試作版）</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#222;--sub:#666;--ac:#2f7d6d;--ac2:#e6f2ef;--bd:#d9dde2;--warn:#b3541e;--warnbg:#fdf1e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;line-height:1.6;font-size:16px}
+header{background:var(--ac);color:#fff;padding:12px 16px}
+header h1{margin:0;font-size:18px}
+header small{opacity:.85;font-weight:normal;font-size:12px;margin-left:6px}
+nav{display:flex;gap:4px;padding:8px 8px 0;max-width:760px;margin:0 auto;overflow-x:auto}
+nav button{flex:1;white-space:nowrap;border:1px solid var(--bd);border-bottom:none;background:#eceff2;padding:10px 8px;border-radius:8px 8px 0 0;font-size:14px;cursor:pointer;color:var(--tx)}
+nav button.on{background:var(--card);color:var(--ac);font-weight:bold}
+main{max-width:760px;margin:0 auto;padding:0 8px 40px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:0 0 10px 10px;padding:14px;margin-bottom:12px}
+.card.plain{border-radius:10px}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px;font-weight:bold}
+label:first-child{margin-top:0}
+select,input[type=text],input[type=number],textarea{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;font-size:16px;font-family:inherit;background:#fff;color:var(--tx)}
+textarea{resize:vertical}
+.row2{display:flex;gap:10px}.row2>div{flex:1}
+.segs{display:flex;gap:6px;flex-wrap:wrap}
+.seg{border:1px solid var(--bd);background:#fff;padding:8px 14px;border-radius:20px;font-size:15px;cursor:pointer;color:var(--tx)}
+.seg.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.lvrow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.lvrow span{width:130px;font-size:13px;flex-shrink:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.primary{width:100%;margin-top:16px;padding:13px;border:none;border-radius:10px;background:var(--ac);color:#fff;font-size:17px;font-weight:bold;cursor:pointer}
+.btn{border:1px solid var(--ac);background:#fff;color:var(--ac);padding:8px 14px;border-radius:8px;font-size:14px;cursor:pointer}
+.btn.danger{border-color:var(--warn);color:var(--warn)}
+.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:12px}
+.info{background:var(--ac2);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+.result h3{margin:0 0 6px;font-size:14px;color:var(--ac)}
+.count{font-size:12px;color:var(--sub);margin:4px 0}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.warnline{color:var(--warn);font-size:12px}
+.phr{border-top:1px solid var(--bd);padding:8px 0;font-size:14px}
+.phr .tags{font-size:11px;color:var(--sub)}
+.phr button{float:right;margin-left:8px}
+.imp{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--bd);padding:6px 0;font-size:14px}
+.imp input{margin-top:5px}
+.imp.bad{background:var(--warnbg)}
+.small{font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<header><h1>所見づくり<small>試作版（AIなし）</small></h1></header>
+<nav>
+  <button class="on" data-tab="make">所見を作る</button>
+  <button data-tab="phr">表現集</button>
+  <button data-tab="imp">過去所見の取り込み</button>
+  <button data-tab="set">設定</button>
+</nav>
+<main>
+
+<section id="tab-make" class="tab on">
+  <div class="card">
+    <div class="note">児童の名前や、個人が特定できる情報は入力しないでください。</div>
+    <label>種類</label><div id="sMode" class="segs"></div>
+    <div class="row2" style="margin-top:12px">
+      <div><label style="margin-top:0">学年</label><select id="selGrade"></select></div>
+      <div id="termBox"><label style="margin-top:0">学期</label><select id="selTerm"></select></div>
+    </div>
+    <label>教科など</label><select id="selSubj"></select>
+    <div id="topicBox"><label>単元・学習内容（任意）</label><input type="text" id="inTopic" placeholder="例：かけ算の筆算"></div>
+    <div id="evalBox">
+      <label>評価の形式</label><div id="sEvalType" class="segs"></div>
+      <div id="lvAsp" style="margin-top:8px">
+        <div class="lvrow"><span>知識・技能</span><div id="sLvK" class="segs"></div></div>
+        <div class="lvrow"><span>思考・判断・表現</span><div id="sLvT" class="segs"></div></div>
+        <div class="lvrow"><span>主体的に学習に取り組む態度</span><div id="sLvA" class="segs"></div></div>
+      </div>
+      <div id="lvOverall" style="margin-top:8px"><div class="lvrow"><span>評定</span><div id="sOverall" class="segs"></div></div></div>
+    </div>
+    <div id="picksBox"><label>取り上げる教科（3つまで・任意）</label><div id="picks" class="chips"></div></div>
+    <label id="lifeLabel">様子（自由記述）</label>
+    <textarea id="inLife" rows="3"></textarea>
+    <label>文字数の目安</label>
+    <div class="row2"><div><input type="number" id="inLen" min="40" max="600" step="10"></div><div id="lenPresets" class="segs"></div></div>
+    <button class="primary" id="btnGen">所見を作る</button>
+  </div>
+  <div id="results"></div>
+</section>
+
+<section id="tab-phr" class="tab">
+  <div class="card">
+    <div class="info">ここに登録した言い回しは、所見を作るときに優先して使われます。内蔵の基本表現は、教科・観点・評価ごとに用意してあります。</div>
+    <label>表現を追加する</label>
+    <div class="row2">
+      <div><select id="pSubj"></select></div>
+      <div><select id="pAsp"></select></div>
+      <div><select id="pLv"></select></div>
+    </div>
+    <textarea id="pText" rows="3" style="margin-top:8px" placeholder="1文ずつ入力（例：ノートに自分の考えを丁寧にまとめることができました。）"></textarea>
+    <button class="btn" id="pAdd" style="margin-top:8px">追加</button>
+    <div id="pMsg" class="small"></div>
+  </div>
+  <div class="card plain">
+    <label>登録した表現</label>
+    <div class="row2"><div><select id="fSubj"></select></div><div><select id="fAsp"></select></div></div>
+    <div id="pList" style="margin-top:8px"></div>
+  </div>
+</section>
+
+<section id="tab-imp" class="tab">
+  <div class="card">
+    <div class="info">過去の所見を貼り付けるか、テキスト／CSVファイルを読み込みます。Excelは、所見の列をコピーして貼り付けてください。Wordも、本文をコピーして貼り付けます。文ごとに分けて、表現集に登録できます。</div>
+    <label>ファイルから読み込む（.txt / .csv）</label>
+    <input type="file" id="iFile" accept=".txt,.csv">
+    <label>または、ここに貼り付ける</label>
+    <textarea id="iText" rows="6" placeholder="1人分を1行（または1段落）にして貼り付けます"></textarea>
+    <label>伏せる名前（読点・カンマ区切り。登録時には削除されます）</label>
+    <input type="text" id="iNames" placeholder="例：山田,花子">
+    <div class="row2" style="margin-top:12px">
+      <div><label style="margin-top:0">教科</label><select id="iSubj"></select></div>
+      <div><label style="margin-top:0">観点</label><select id="iAsp"></select></div>
+      <div><label style="margin-top:0">評価</label><select id="iLv"></select></div>
+    </div>
+    <button class="btn" id="iSplit" style="margin-top:12px">文に分けて確認する</button>
+  </div>
+  <div class="card plain" id="iPrev" style="display:none">
+    <label>登録する文を選ぶ（名前が残っていそうな文は、色付きで選択を外してあります）</label>
+    <div id="iList"></div>
+    <button class="primary" id="iAdd">選んだ文を表現集に登録</button>
+    <div id="iMsg" class="small"></div>
+  </div>
+</section>
+
+<section id="tab-set" class="tab">
+  <div class="card">
+    <label>禁止表現（指針）</label>
+    <div class="info">ここに入れた語を含む表現は、所見に使われません。手直し中の文に含まれていると警告します。</div>
+    <textarea id="sBanned" rows="3" placeholder="読点・カンマ・改行で区切る"></textarea>
+    <button class="btn" id="sBanSave" style="margin-top:8px">保存</button>
+  </div>
+  <div class="card plain">
+    <label>表現集の書き出し・読み込み</label>
+    <div class="acts">
+      <button class="btn" id="sExport">書き出す（.json）</button>
+      <input type="file" id="sImpFile" accept=".json">
+    </div>
+    <div id="sMsg" class="small"></div>
+    <div class="small" style="margin-top:8px">データは、このブラウザの中にだけ保存されます。ほかの先生とは、書き出したファイルで共有します。</div>
+  </div>
+  <div class="card plain">
+    <label>データを消す</label>
+    <button class="btn danger" id="sReset">登録した表現と設定をすべて消す</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ===== データとロジック（画面に依存しない部分） ===== */
+const KEY='shoken_proto_v1';
+let store={user:[],banned:['できない','だめ','ダメ','悪い','遅い','乱暴','ふざけ','怠け','サボ'],len:200};
+try{const r=localStorage.getItem(KEY);if(r){store=Object.assign(store,JSON.parse(r));}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+
+const ASP_LABEL={k:'知識・技能',t:'思考・判断・表現',a:'主体的に学習に取り組む態度',life:'生活の様子',c:'結び・励まし',o:'その他'};
+
+const SUBJ=[
+{id:'kokugo',name:'国語',grades:[1,2,3,4,5,6],topics:['漢字や言葉','物語文や説明文','作文'],
+ k:['漢字を正しく読み書きする','言葉の意味や使い方を理解して使う','文章を正しく音読する'],
+ t:['登場人物の気持ちを叙述をもとに想像する','文章の中心を読み取って自分の言葉でまとめる','伝えたいことを順序立てて書く'],
+ a:['進んで本を読もうとする','自分の考えを伝えようとする','丁寧に言葉と向き合おうとする']},
+{id:'shakai',name:'社会',grades:[3,4,5,6],topics:['資料の読み取り','地域や社会の様子の調べ学習'],
+ k:['地図や資料から必要な情報を集める','調べたことを分かりやすくまとめる','地域や社会の仕組みを理解する'],
+ t:['資料から分かることを比べて考える','学んだことをもとに自分の意見を表現する','社会の出来事の理由や影響を考える'],
+ a:['地域や社会に関心をもって調べようとする','学習問題を進んで追究しようとする','学んだことを自分の生活と結び付けて考えようとする']},
+{id:'sansuu',name:'算数',grades:[1,2,3,4,5,6],topics:['計算','図形','文章問題'],
+ k:['計算の仕方を理解して正確に答えを求める','図形の性質や用語を理解する','単位や量の意味を理解して正しく扱う'],
+ t:['図や式を使って問題の解き方を考える','解き方を友達に分かりやすく説明する','きまりを見つけて筋道立てて考える'],
+ a:['分からないことを粘り強く考え抜こうとする','学んだことを生活の中で生かそうとする','間違いを見直して次に生かそうとする']},
+{id:'rika',name:'理科',grades:[3,4,5,6],topics:['観察や実験'],
+ k:['観察や実験の器具を正しく使う','観察や実験の結果を正しく記録する','学習した自然の決まりを理解する'],
+ t:['予想をもとに実験の方法を考える','結果から分かったことを根拠をもって説明する','身の回りの自然の事象と学習を結び付けて考える'],
+ a:['自然の事物に興味をもって調べようとする','疑問を進んで追究しようとする','友達と協力して実験に取り組もうとする']},
+{id:'seikatsu',name:'生活',grades:[1,2],topics:['身近な自然や人との関わり'],
+ k:['身近な自然や人、場所の特徴に気付く','安全に気を付けて活動する','発見したことを絵や言葉で表す'],
+ t:['気付いたことをもとに自分なりの工夫を考える','友達と伝え合いながら活動を工夫する','見付けたことを比べて考える'],
+ a:['身の回りの自然や人に進んで関わろうとする','みんなで協力して活動しようとする','季節の変化を楽しもうとする']},
+{id:'ongaku',name:'音楽',grades:[1,2,3,4,5,6],topics:['歌唱や器楽'],
+ k:['正しい音程やリズムで歌う','楽器を正しい奏法で演奏する','曲の特徴や楽しさを感じ取る'],
+ t:['曲想を感じ取り、歌い方や演奏の仕方を工夫する','友達の演奏を聴いて自分の表現に生かす','音楽の特徴を言葉で表現する'],
+ a:['進んで歌ったり演奏したりしようとする','友達と音を合わせる楽しさを味わおうとする','音楽に親しもうとする']},
+{id:'zukou',name:'図画工作',grades:[1,2,3,4,5,6],topics:['絵や立体の制作'],
+ k:['用具の使い方を理解して安全に活動する','材料の特徴を生かして表す','つくりたいものを形や色で表す'],
+ t:['感じたことや想像したことをもとに表し方を工夫する','作品のよさや面白さを見付けて話す','つくる順序を考えて工夫する'],
+ a:['つくる楽しさを味わいながら進んで制作しようとする','友達の作品のよさを認めようとする','最後まで丁寧に仕上げようとする']},
+{id:'katei',name:'家庭',grades:[5,6],topics:['調理や裁縫'],
+ k:['調理や裁縫の基礎的な技能を身に付ける','衣食住に関わる知識を理解する','道具を安全に扱う'],
+ t:['生活の中の課題を見付けて解決方法を考える','学んだことを自分の家庭生活に生かす方法を考える','調理や製作の手順を工夫する'],
+ a:['家族や身の回りの生活に関心をもって取り組もうとする','学んだことを家庭で実践しようとする','友達と協力して活動しようとする']},
+{id:'taiiku',name:'体育',grades:[1,2,3,4,5,6],topics:['運動'],
+ k:['運動の行い方を理解して技能を身に付ける','基本的な動きを身に付ける','決まりや安全に気を付けて運動する'],
+ t:['自分の課題を見付けて練習の仕方を工夫する','友達の動きを見て気付いたことを伝える','ゲームのルールや作戦を工夫する'],
+ a:['進んで運動に取り組もうとする','友達と励まし合いながら運動しようとする','最後まで粘り強く挑戦しようとする']},
+{id:'gaikatsu',name:'外国語活動',grades:[3,4],topics:['英語を使った活動'],
+ k:['英語の挨拶や簡単な表現に慣れ親しむ','英語の音声に慣れ親しむ','身近な単語を聞いたり言ったりする'],
+ t:['身振りや表情を交えて自分の気持ちを伝える','相手に伝わるように工夫して話す','聞き取った内容をもとに反応する'],
+ a:['進んで英語でコミュニケーションを図ろうとする','友達と英語でやり取りする楽しさを味わおうとする','外国の文化に関心をもとうとする']},
+{id:'gaikoku',name:'外国語',grades:[5,6],topics:['英語を聞いたり話したりする活動'],
+ k:['英語の語句や表現を聞いたり話したりする','身近な事柄について英語で簡単に伝える','英語の文字や語句を読んだり書いたりする'],
+ t:['相手や場面に応じて英語で自分の考えや気持ちを伝える','聞いた内容から必要な情報を聞き取る','自分の考えを英語で工夫して表現する'],
+ a:['積極的に英語でコミュニケーションを図ろうとする','間違いをおそれず英語で話そうとする','外国の文化や言語に関心をもって学ぼうとする']},
+{id:'doutoku',name:'道徳',noEval:true,grades:[1,2,3,4,5,6],topics:['自分や友達の生き方を考える学習'],
+ k:[],
+ t:['自分の考えを友達の意見と比べながら深める','登場人物の気持ちを自分に置き換えて考える','よりよい生き方について自分の言葉で考えを伝える'],
+ a:['自分のこととして考えようとする','友達の考えを大切に聞こうとする','学んだことを日々の生活に生かそうとする']},
+{id:'sogo',name:'総合的な学習の時間',grades:[3,4,5,6],topics:['探究的な学習'],
+ k:['調べ方やまとめ方の技能を身に付ける','課題に関わる知識を深める','必要な情報を集めて整理する'],
+ t:['課題を見付けて解決の方法を考える','集めた情報を比べて自分の考えをまとめる','調べたことを分かりやすく発表する'],
+ a:['課題の解決に向けて粘り強く取り組もうとする','友達と協力して探究を進めようとする','学んだことを自分の生活や地域に生かそうとする']},
+{id:'tokkatsu',name:'特別活動',noEval:true,grades:[1,2,3,4,5,6],topics:['学級の活動'],
+ k:[],
+ t:['学級の問題について話し合い、よりよい解決方法を考える','自分の役割を考えて活動を工夫する','友達の意見を聞いて考えを広げる'],
+ a:['学級のために進んで活動しようとする','係活動や当番活動に責任をもって取り組もうとする','みんなで協力して楽しい学級をつくろうとする']}
+];
+
+/* 文型：t=通知表（ですます）、y=要録（である調）。{x}=具体的な内容、{topic}=単元 */
+const FR={
+ t:{
+  k:{A:['{topic}の学習では、基礎的な内容をしっかりと身に付け、{x}ことができました。','{topic}では、学習した内容を確実に理解し、{x}ことができました。'],
+     B:['{topic}の学習では、基礎的な内容を身に付け、{x}ことができました。','{topic}では、{x}ことができました。'],
+     C:['{topic}の学習では、{x}ことに少しずつ慣れてきました。繰り返し取り組むことで、さらに力が付いていくと思います。','{topic}では、{x}ことに取り組んでいます。練習を重ねて、確かな力にしていきましょう。']},
+  t:{A:['学習したことを生かして、{x}ことができました。自分の考えを分かりやすく表現する力が高まっています。','{x}ことができ、考える力や表現する力の高まりが感じられました。'],
+     B:['{x}ことができました。','学んだことをもとに、{x}ことができました。'],
+     C:['{x}ことに挑戦しました。友達の考えも参考にしながら、自分の考えを伝える機会を増やしていきましょう。','{x}ことに取り組みました。これからも、考えるおもしろさを一緒に味わっていきましょう。']},
+  a:{A:['学習に進んで取り組み、{x}姿が見られました。','意欲的に学習に向かい、{x}姿が印象的でした。'],
+     B:['学習に落ち着いて取り組み、{x}姿が見られました。','{x}姿が見られました。'],
+     C:['{x}姿が増えていくことを楽しみに、引き続き支援していきます。','これから{x}姿がもっと見られるよう、一緒に取り組んでいきましょう。']}
+ },
+ y:{
+  k:{A:['{topic}では、基礎的な内容を確実に身に付け、{x}ことができる。'],
+     B:['{topic}では、基礎的な内容を身に付け、{x}ことができる。'],
+     C:['{topic}では、{x}ことに取り組んでおり、継続した学習による定着が期待できる。']},
+  t:{A:['学習内容を生かして、{x}ことができる。'],
+     B:['{x}ことができる。'],
+     C:['{x}ことに取り組んでいる。']},
+  a:{A:['進んで学習に取り組み、{x}姿が見られる。'],
+     B:['落ち着いて学習に取り組み、{x}姿が見られる。'],
+     C:['{x}姿が少しずつ見られるようになってきている。']}
+ }
+};
+const HL={t:['{name}では、{x}姿が見られました。','{name}の学習では、{x}姿が印象的でした。'],y:['{name}では、{x}姿が見られる。']};
+const LIFEBANK={
+ t:['友達の話を最後まで聞き、自分の考えも落ち着いて伝えることができました。','身の回りの整理整頓を心がけ、気持ちよく生活しようとする姿が見られました。','当番や係の仕事を、最後まで責任をもってやり遂げようとしていました。','分からないことは、友達や先生に進んでたずねる姿が見られました。','清掃活動では、自分から動いて仕事を見付けて取り組んでいました。'],
+ y:['友達の話を最後まで聞き、自分の考えも落ち着いて伝えることができる。','身の回りの整理整頓を心がけ、気持ちよく生活しようとする姿が見られる。','当番や係の仕事を、最後まで責任をもってやり遂げようとしている。','清掃活動では、自分から動いて仕事を見付けて取り組んでいる。']
+};
+const CL={
+ A:['{next}、この調子でさらに力を伸ばしていってほしいと思います。','これからの成長がますます楽しみです。'],
+ B:['{next}、今の頑張りを続けて、さらに力を伸ばしていきましょう。','{next}、できたことを自信にして取り組んでいきましょう。'],
+ C:['{next}、できるようになったことを大切にしながら、一歩ずつ進んでいきましょう。','{next}、一人ひとりのペースを大切に、一緒に頑張っていきましょう。']
+};
+const NEXT=['これからも','二学期も','三学期も','進級しても'];
+
+function ok(t){return !store.banned.some(b=>b&&t.includes(b));}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function endJa(s){return /[。！？!?]$/.test(s)?s:s+'。';}
+function lvOf(p,a){if(p.evalType==='overall'){return {'3':'A','2':'B','1':'C'}[p.overall]||'B';}return (p.lv&&p.lv[a])||'B';}
+function avgLv(arr){const sc={A:3,B:2,C:1};const m=arr.reduce((s,x)=>s+sc[x],0)/arr.length;return m>=2.5?'A':(m>=1.5?'B':'C');}
+
+function mkAspect(asp,s,lv,p,f,used){
+  const lvl=s.noEval?'B':lv;
+  const uc=store.user.filter(u=>u.asp===asp&&(u.subj==='*'||u.subj===s.id)&&(u.lv==='*'||u.lv===lvl)&&ok(u.text)&&!used.u.has(u.text));
+  if(uc.length&&Math.random()<0.6){const u=pick(uc);used.u.add(u.text);return u.text;}
+  const xs=s[asp].filter(x=>ok(x)&&!used[asp].has(x));
+  const allFr=((f[asp]||{})[lvl]||[]).filter(ok);
+  let frs=allFr.filter(fr=>!used.f.has(fr));
+  if(!frs.length)frs=allFr;
+  if(!xs.length||!frs.length)return null;
+  const x=pick(xs),fr=pick(frs);
+  used[asp].add(x);used.f.add(fr);
+  const tops=s.topics.filter(ok);
+  const topic=p.topic||pick(tops.length?tops:s.topics);
+  return fr.split('{x}').join(x).split('{topic}').join(topic);
+}
+function closingFor(p,lv){
+  if(p.mode!=='t')return null;
+  const uc=store.user.filter(u=>u.asp==='c'&&(u.lv==='*'||u.lv===lv)&&ok(u.text));
+  if(uc.length&&Math.random()<0.5)return pick(uc).text;
+  const c=CL[lv].filter(ok);if(!c.length)return null;
+  return pick(c).split('{next}').join(NEXT[p.term]||'これからも');
+}
+function compose(core,life,closing,extraGen,asps,N){
+  const extras=[];let useClosing=!!closing;
+  const total=()=>core.concat(extras).join('').length+(life?life.length:0)+(useClosing?closing.length:0);
+  while(total()>N*1.12){
+    if(useClosing){useClosing=false;continue;}
+    if(core.length>1){core.pop();continue;}
+    break;
+  }
+  if(total()<N*0.88&&extraGen){
+    let guard=0;
+    while(total()<N*0.9&&guard<9){
+      const a=asps[guard%asps.length];guard++;
+      const t=extraGen(a);if(!t)continue;
+      if(total()+t.length>N*1.15)continue;
+      extras.push(t);
+    }
+  }
+  if(closing&&!useClosing&&total()+closing.length<=N*1.15)useClosing=true;
+  return core.concat(extras).join('')+(life||'')+(useClosing?closing:'');
+}
+function buildSubject(p){
+  const s=SUBJ.find(x=>x.id===p.subjId);if(!s)return null;
+  const f=p.mode==='y'?FR.y:FR.t;
+  const used={k:new Set(),t:new Set(),a:new Set(),u:new Set(),f:new Set()};
+  const asps=s.noEval?['t','a']:['k','t','a'];
+  const core=asps.map(a=>mkAspect(a,s,lvOf(p,a),p,f,used)).filter(Boolean);
+  let life=(p.life||'').trim()?endJa(p.life.trim()):null;
+  if(!life){
+    const lu=store.user.filter(u=>u.asp==='life'&&(u.subj==='*'||u.subj===s.id)&&ok(u.text));
+    if(lu.length&&Math.random()<0.5)life=pick(lu).text;
+  }
+  const lvs=s.noEval?['B']:asps.map(a=>lvOf(p,a));
+  const closing=closingFor(p,avgLv(lvs));
+  const extraGen=a=>mkAspect(a,s,lvOf(p,a),p,f,used);
+  const t=compose(core,life,closing,extraGen,asps,p.len);
+  return t||null;
+}
+function buildAll(p){
+  const f=p.mode==='y'?HL.y:HL.t;
+  let hl=(p.picks||[]).map(id=>SUBJ.find(x=>x.id===id)).filter(Boolean).map(s=>{
+    const xs=s.a.filter(ok),frs=f.filter(ok);
+    if(!xs.length||!frs.length)return null;
+    return pick(frs).split('{name}').join(s.name).split('{x}').join(pick(xs));
+  }).filter(Boolean);
+  let life=(p.life||'').trim()?endJa(p.life.trim()):null;
+  if(!life){
+    const lu=store.user.filter(u=>u.asp==='life'&&ok(u.text));
+    if(lu.length)life=pick(lu).text;
+  }
+  let closing=closingFor(p,'B');
+  let useClosing=!!closing;
+  const ext=[];
+  const LB=(p.mode==='y'?LIFEBANK.y:LIFEBANK.t).filter(ok).sort(()=>Math.random()-.5);
+  const total=()=>(life?life.length:0)+hl.join('').length+ext.join('').length+(useClosing?closing.length:0);
+  while(total()>p.len*1.12){
+    if(useClosing){useClosing=false;continue;}
+    if(hl.length>0){hl.pop();continue;}
+    break;
+  }
+  for(let g=0;g<LB.length&&total()<p.len*0.88;g++){if(total()+LB[g].length<=p.len*1.15)ext.push(LB[g]);}
+  if(closing&&!useClosing&&total()+closing.length<=p.len*1.15)useClosing=true;
+  return (life||'')+hl.join('')+ext.join('')+(useClosing?closing:'');
+}
+function generate(p){
+  const out=[],seen=new Set();
+  for(let i=0;i<24&&out.length<3;i++){
+    const t=p.subjId==='all'?buildAll(p):buildSubject(p);
+    if(t&&!seen.has(t)){seen.add(t);out.push(t);}
+  }
+  return out;
+}
+</script>
+
+<script>
+/* ===== 画面 ===== */
+(function(){
+const $=s=>document.querySelector(s);
+const el=(tag,props,...kids)=>{const e=document.createElement(tag);props=props||{};
+  for(const k in props){
+    if(k==='class')e.className=props[k];
+    else if(k==='text')e.textContent=props[k];
+    else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),props[k]);
+    else e.setAttribute(k,props[k]);
+  }
+  kids.flat().forEach(c=>{if(c!=null)e.append(c);});return e;};
+function seg(box,opts,get,set){
+  box.innerHTML='';
+  opts.forEach(o=>box.append(el('button',{type:'button',class:'seg'+(get()===o[0]?' on':''),text:o[1],onclick:()=>{set(o[0]);seg(box,opts,get,set);}})));
+}
+function fillSelect(sel,opts,val){sel.innerHTML='';opts.forEach(o=>sel.append(el('option',{value:o[0],text:o[1]})));if(val!==undefined)sel.value=val;}
+
+/* タブ */
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+b.dataset.tab));
+  if(b.dataset.tab==='phr')renderPhr();
+  if(b.dataset.tab==='set')$('#sBanned').value=store.banned.join('、');
+}));
+
+/* ---- 所見を作る ---- */
+const st={mode:'t',grade:3,term:1,subj:'kokugo',evalType:'asp',lv:{k:'A',t:'A',a:'A'},overall:'3',picks:new Set()};
+const LV=[['A','A'],['B','B'],['C','C']];
+fillSelect($('#selGrade'),[1,2,3,4,5,6].map(g=>[g,g+'年']),3);
+fillSelect($('#selTerm'),[[1,'1学期'],[2,'2学期'],[3,'3学期']],1);
+$('#inLen').value=store.len;
+$('#selGrade').addEventListener('change',e=>{st.grade=+e.target.value;fillSubjects();});
+$('#selTerm').addEventListener('change',e=>{st.term=+e.target.value;});
+$('#selSubj').addEventListener('change',e=>{st.subj=e.target.value;refreshMake();});
+$('#inLen').addEventListener('change',e=>{store.len=Math.max(40,Math.min(600,+e.target.value||200));e.target.value=store.len;save();});
+
+function fillSubjects(){
+  const sel=$('#selSubj');sel.innerHTML='';
+  SUBJ.filter(s=>s.grades.includes(st.grade)).forEach(s=>sel.append(el('option',{value:s.id,text:s.name})));
+  sel.append(el('option',{value:'all',text:'総合所見（行動・生活）'}));
+  if(![...sel.options].some(o=>o.value===st.subj))st.subj=sel.options[0].value;
+  sel.value=st.subj;
+  st.picks=new Set();
+  fillPicks();refreshMake();
+}
+function fillPicks(){
+  const box=$('#picks');box.innerHTML='';
+  SUBJ.filter(s=>s.grades.includes(st.grade)).forEach(s=>{
+    const b=el('button',{type:'button',class:'seg'+(st.picks.has(s.id)?' on':''),text:s.name,onclick:()=>{
+      if(st.picks.has(s.id))st.picks.delete(s.id);
+      else if(st.picks.size<3)st.picks.add(s.id);
+      fillPicks();
+    }});
+    box.append(b);
+  });
+}
+function refreshMake(){
+  const isAll=st.subj==='all';
+  const s=SUBJ.find(x=>x.id===st.subj);
+  const noEval=isAll||(s&&s.noEval);
+  $('#termBox').style.display=st.mode==='t'?'':'none';
+  $('#topicBox').style.display=isAll?'none':'';
+  $('#evalBox').style.display=noEval?'none':'';
+  $('#picksBox').style.display=isAll?'':'none';
+  $('#lvAsp').style.display=st.evalType==='asp'?'':'none';
+  $('#lvOverall').style.display=st.evalType==='overall'?'':'none';
+  $('#lifeLabel').textContent=isAll?'生活・行動の様子（自由記述）':'この教科での具体的な様子（任意・自由記述）';
+  $('#inLife').placeholder=isAll?'例：係活動に責任をもって取り組んだ。友達の困りごとに気付いて声をかけていた。':'例：ノートに自分の考えを丁寧にまとめていた。';
+  seg($('#sMode'),[['t','通知表'],['y','指導要録']],()=>st.mode,v=>{st.mode=v;refreshMake();});
+  seg($('#sEvalType'),[['asp','観点別（A・B・C）'],['overall','教科全体（3・2・1）']],()=>st.evalType,v=>{st.evalType=v;refreshMake();});
+  seg($('#sLvK'),LV,()=>st.lv.k,v=>{st.lv.k=v;});
+  seg($('#sLvT'),LV,()=>st.lv.t,v=>{st.lv.t=v;});
+  seg($('#sLvA'),LV,()=>st.lv.a,v=>{st.lv.a=v;});
+  seg($('#sOverall'),[['3','3'],['2','2'],['1','1']],()=>st.overall,v=>{st.overall=v;});
+  seg($('#lenPresets'),[[100,'100'],[150,'150'],[200,'200'],[300,'300']].map(a=>[String(a[0]),a[1]]),()=>String(store.len),v=>{store.len=+v;$('#inLen').value=v;save();});
+}
+function copyText(t,btn){
+  const done=()=>{const o=btn.textContent;btn.textContent='コピーしました';setTimeout(()=>btn.textContent=o,1200);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>fallback());}
+  else fallback();
+  function fallback(){const ta=el('textarea');ta.value=t;document.body.append(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();}
+}
+function bannedIn(t){return store.banned.filter(b=>b&&t.includes(b));}
+$('#btnGen').addEventListener('click',()=>{
+  const p={mode:st.mode,term:st.term,subjId:st.subj,topic:$('#inTopic').value.trim(),life:$('#inLife').value,
+    evalType:st.evalType,lv:Object.assign({},st.lv),overall:st.overall,picks:[...st.picks],len:store.len};
+  const box=$('#results');box.innerHTML='';
+  if(p.subjId==='all'&&!p.life.trim()&&!p.picks.length){
+    box.append(el('div',{class:'note',text:'生活・行動の様子を入力するか、取り上げる教科を選んでください。'}));return;
+  }
+  const plans=generate(p);
+  if(!plans.length){box.append(el('div',{class:'note',text:'条件に合う所見を作れませんでした。入力内容や、表現集・禁止表現の設定を確認してください。'}));return;}
+  const free=bannedIn(p.life);
+  if(free.length)box.append(el('div',{class:'note',text:'入力した様子に、禁止表現「'+free.join('」「')+'」が含まれています。言い換えを検討してください。'}));
+  plans.forEach((t,i)=>{
+    const ta=el('textarea',{rows:'5'});ta.value=t;
+    const cnt=el('div',{class:'count'});
+    const warn=el('div',{class:'warnline'});
+    const upd=()=>{cnt.textContent=ta.value.length+'字（目安 '+store.len+'字）';const b=bannedIn(ta.value);warn.textContent=b.length?'禁止表現が含まれています：'+b.join('、'):'';};
+    ta.addEventListener('input',upd);upd();
+    const cb=el('button',{class:'btn',type:'button',text:'コピー'});cb.addEventListener('click',()=>copyText(ta.value,cb));
+    box.append(el('div',{class:'card plain result'},el('h3',{text:'案'+(i+1)}),ta,cnt,warn,el('div',{class:'acts'},cb)));
+  });
+  const again=el('button',{class:'btn',type:'button',text:'もう一度作る',onclick:()=>$('#btnGen').click()});
+  box.append(el('div',{class:'acts',style:'margin-bottom:12px'},again));
+});
+
+/* ---- 表現集 ---- */
+const subjOpts=[['*','共通（全教科）']].concat(SUBJ.map(s=>[s.id,s.name]));
+const aspOpts=Object.keys(ASP_LABEL).map(k=>[k,ASP_LABEL[k]]);
+const lvOpts=[['*','評価：共通'],['A','評価：A（3）'],['B','評価：B（2）'],['C','評価：C（1）']];
+fillSelect($('#pSubj'),subjOpts);fillSelect($('#pAsp'),aspOpts);fillSelect($('#pLv'),lvOpts);
+fillSelect($('#fSubj'),[['','教科：すべて']].concat(subjOpts));
+fillSelect($('#fAsp'),[['','観点：すべて']].concat(aspOpts));
+fillSelect($('#iSubj'),subjOpts);fillSelect($('#iAsp'),aspOpts);fillSelect($('#iLv'),lvOpts);
+$('#fSubj').addEventListener('change',renderPhr);$('#fAsp').addEventListener('change',renderPhr);
+const subjName=id=>id==='*'?'共通':(SUBJ.find(s=>s.id===id)||{name:id}).name;
+const lvName=v=>v==='*'?'共通':v;
+function addPhrase(o){
+  if(store.user.some(u=>u.text===o.text&&u.subj===o.subj&&u.asp===o.asp&&u.lv===o.lv))return false;
+  store.user.push(o);return true;
+}
+$('#pAdd').addEventListener('click',()=>{
+  const lines=$('#pText').value.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  let n=0;lines.forEach(t=>{if(addPhrase({subj:$('#pSubj').value,asp:$('#pAsp').value,lv:$('#pLv').value,text:endJa(t)}))n++;});
+  save();$('#pText').value='';$('#pMsg').textContent=n+'件を追加しました。';renderPhr();
+});
+function endJa(s){return /[。！？!?]$/.test(s)?s:s+'。';}
+function renderPhr(){
+  const fs=$('#fSubj').value,fa=$('#fAsp').value;
+  const box=$('#pList');box.innerHTML='';
+  const list=store.user.map((u,i)=>[u,i]).filter(x=>(!fs||x[0].subj===fs)&&(!fa||x[0].asp===fa));
+  if(!list.length){box.append(el('div',{class:'small',text:'登録した表現はまだありません。'}));return;}
+  list.forEach(x=>{
+    const u=x[0],i=x[1];
+    box.append(el('div',{class:'phr'},
+      el('button',{class:'btn danger',type:'button',text:'削除',onclick:()=>{store.user.splice(i,1);save();renderPhr();}}),
+      el('div',{class:'tags',text:subjName(u.subj)+' / '+ASP_LABEL[u.asp]+' / 評価'+lvName(u.lv)}),
+      el('div',{text:u.text})));
+  });
+}
+
+/* ---- 過去所見の取り込み ---- */
+function decodeBuf(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(e){return new TextDecoder('shift_jis').decode(buf);}}
+function csvLine(l){const r=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++;}else q=false;}else c+=ch;}else{if(ch==='"')q=true;else if(ch===','){r.push(c);c='';}else c+=ch;}}r.push(c);return r;}
+$('#iFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let t=decodeBuf(rd.result);
+    if(/\.csv$/i.test(f.name)){t=t.split(/\r?\n/).flatMap(l=>csvLine(l)).filter(x=>x.length>=15).join('\n');}
+    $('#iText').value=t;
+  };
+  rd.readAsArrayBuffer(f);
+});
+function maskNames(t,names){
+  names.forEach(n=>{['さん','くん','君','ちゃん'].forEach(s=>{t=t.split(n+s).join('');});t=t.split(n).join('');});
+  return t.replace(/^[、，,\s]+/,'');
+}
+$('#iSplit').addEventListener('click',()=>{
+  const names=$('#iNames').value.split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean);
+  const lines=$('#iText').value.replace(/\r/g,'').split(/\n+/).map(l=>l.trim().replace(/^"|"$/g,'')).filter(Boolean);
+  const sents=[];
+  lines.forEach(l=>{(l.match(/[^。]+。?/g)||[]).forEach(s=>{s=maskNames(s.trim(),names);if(s.length>=10&&s.length<=140)sents.push(endJa(s));});});
+  const uniq=[...new Set(sents)];
+  const list=$('#iList');list.innerHTML='';
+  $('#iPrev').style.display='';$('#iMsg').textContent='';
+  if(!uniq.length){list.append(el('div',{class:'small',text:'登録できる文が見つかりませんでした。'}));return;}
+  uniq.forEach(s=>{
+    const risky=/さん|くん|ちゃん|君/.test(s);
+    const cb=el('input',{type:'checkbox'});cb.checked=!risky;cb.dataset.text=s;
+    list.append(el('label',{class:'imp'+(risky?' bad':''),style:'margin:0;font-weight:normal;color:inherit'},cb,el('span',{text:s})));
+  });
+});
+$('#iAdd').addEventListener('click',()=>{
+  let n=0;
+  document.querySelectorAll('#iList input:checked').forEach(cb=>{
+    if(addPhrase({subj:$('#iSubj').value,asp:$('#iAsp').value,lv:$('#iLv').value,text:cb.dataset.text}))n++;
+  });
+  save();$('#iMsg').textContent=n+'件を表現集に登録しました。';
+});
+
+/* ---- 設定 ---- */
+$('#sBanSave').addEventListener('click',()=>{
+  store.banned=$('#sBanned').value.split(/[、,，\n]+/).map(x=>x.trim()).filter(Boolean);save();$('#sMsg').textContent='禁止表現を保存しました。';
+});
+$('#sExport').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({user:store.user,banned:store.banned},null,1)],{type:'application/json'});
+  const a=el('a',{href:URL.createObjectURL(blob),download:'hyogenshu.json'});document.body.append(a);a.click();a.remove();
+});
+$('#sImpFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const o=JSON.parse(rd.result);let n=0;
+      (o.user||[]).forEach(u=>{if(u&&u.text&&addPhrase({subj:u.subj||'*',asp:u.asp||'o',lv:u.lv||'*',text:u.text}))n++;});
+      (o.banned||[]).forEach(b=>{if(b&&!store.banned.includes(b))store.banned.push(b);});
+      save();$('#sMsg').textContent=n+'件の表現を読み込みました。';$('#sBanned').value=store.banned.join('、');
+    }catch(err){$('#sMsg').textContent='読み込めませんでした。書き出したファイルを選んでください。';}
+  };
+  rd.readAsText(f);
+});
+$('#sReset').addEventListener('click',()=>{
+  if(!confirm('登録した表現と設定をすべて消します。よろしいですか？'))return;
+  try{localStorage.removeItem(KEY);}catch(e){}
+  location.reload();
+});
+
+fillSubjects();
+})();
+</script>
+</body>
+</html>
